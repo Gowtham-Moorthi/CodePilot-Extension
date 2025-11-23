@@ -1,0 +1,40 @@
+{
+  "name": "codepilot",
+  "displayName": "CodePilot",
+  "description": "AI Assistant for Developers.",
+  "version": "1.0.0",
+  "scripts": {
+    "compile": "tsc -p ./"
+  },
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "activationEvents": [
+    "onView:codepilot.sidebar"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "codepilot-sidebar",
+          "title": "CodePilot",
+          "icon": "resources/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "codepilot-sidebar": [
+        {
+          "id": "codepilot.sidebar",
+          "name": "CodePilot Assistant",
+          "type": "webview"
+        }
+      ]
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "@types/vscode": "^1.106.1"
+  }
+}

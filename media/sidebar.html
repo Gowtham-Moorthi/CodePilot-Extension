@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>CodePilot Chat</title>
+    <style>
+      body {
+  margin: 0;
+  padding: 15px;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #0e1117;
+  color: #ddd;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+h2 {
+  font-weight: 600;
+  color: #c9d1d9;
+  margin-bottom: 15px; /* slightly more spacing */
+}
+
+/* Hidden native file input */
+#fileInput {
+  display: none;
+}
+
+/* Add files button */
+#addFileBtn {
+  padding: 8px 16px; /* slightly bigger padding for balance */
+  font-size: 14px;
+  border-radius: 6px;
+  border: none;
+  background: #2388ff;
+  color: white;
+  cursor: pointer;
+  width: fit-content;
+  margin-bottom: 12px;
+  user-select: none;
+  transition: background 0.3s ease;
+}
+
+#addFileBtn:hover {
+  background: #1a6fd3;
+}
+
+/* File list container */
+#fileList {
+  max-height: 110px; /* a bit taller for better visibility */
+  overflow-y: auto;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: #161b22;
+  margin-bottom: 15px;
+  font-family: monospace;
+}
+
+/* Each file item row */
+.fileItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.fileName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 80%;
+  padding-right: 8px; /* small padding to separate from remove button */
+}
+
+/* Remove file button */
+.removeFileBtn {
+  background: transparent;
+  border: none;
+  color: #c94949;
+  cursor: pointer;
+  font-size: 18px; /* slightly bigger */
+  line-height: 1;
+  user-select: none;
+  transition: color 0.2s ease;
+}
+
+.removeFileBtn:hover {
+  color: #ff6b6b;
+}
+
+/* Prompt input */
+#prompt {
+  width: 100%;
+  padding: 12px 16px; /* slightly bigger padding */
+  font-size: 15px;
+  border-radius: 6px;
+  border: 1px solid #30363d;
+  background-color: #161b22;
+  color: #c9d1d9;
+  outline: none;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  box-sizing: border-box;
+}
+
+#prompt:focus {
+  border-color: #58a6ff;
+  box-shadow: 0 0 10px #58a6ff88;
+}
+
+/* Ask button container with dropdown */
+div[style*="position: relative"] {
+  margin-top: 15px;
+  display: inline-block;
+  width: 100%;
+  max-width: 240px; /* limit width */
+  position: relative;
+}
+
+/* Ask button */
+#askBtn {
+  width: 100%;
+  padding: 12px 16px;
+  font-weight: 600;
+  font-size: 15px;
+  border-radius: 6px;
+  border: none;
+  background: linear-gradient(90deg, #2388ff 0%, #0066ff 100%);
+  color: white;
+  cursor: pointer;
+  transition: background 0.3s ease;
+
+  /* CENTER TEXT */
+  display: flex;
+  justify-content: center; /* center horizontally */
+  align-items: center; /* center vertically */
+}
+
+#askBtn:hover {
+  background: linear-gradient(90deg, #1c6ddb 0%, #004ecc 100%);
+}
+
+#askBtn:active {
+  background: linear-gradient(90deg, #144d9c 0%, #003d8c 100%);
+}
+
+/* Dropdown menu */
+#dropdown {
+  display: none;
+  position: absolute;
+  background-color: #161b22;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+  z-index: 10;
+  border-radius: 6px;
+  min-width: 240px; /* match button width */
+  margin-top: 4px;
+  padding: 4px 0;
+}
+
+/* Dropdown buttons */
+.dropdownItem {
+  width: 100%;
+  padding: 12px 16px;
+  background: none;
+  border: none;
+  color: #c9d1d9;
+  cursor: pointer;
+  text-align: left;
+  font-size: 14px;
+  transition: background 0.2s ease;
+}
+
+.dropdownItem:hover {
+  background-color: #2388ff44;
+}
+
+/* Response box */
+#responseBox {
+  flex-grow: 1;
+  margin-top: 25px;
+  padding: 20px;
+  background-color: #161b22;
+  border-radius: 8px;
+  border: 1px solid #30363d;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #c9d1d9;
+}
+    </style>
+  </head>
+  <body>
+    <h2>CodePilot</h2>
+
+    <!-- Hidden native file input -->
+    <input id="fileInput" type="file" multiple />
+
+    <!-- Custom add file button -->
+    <button id="addFileBtn" title="Add files">＋ Add files</button>
+
+    <!-- List of added files -->
+    <div id="fileList"><em>No files added</em></div>
+
+    <input
+      id="prompt"
+      type="text"
+      placeholder="Ask me something…"
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <div style="position: relative; display: inline-block; margin-top: 12px;">
+  <button id="askBtn" style="padding: 10px 16px; font-weight: 600; font-size: 14px; border-radius: 6px; border: none; background: linear-gradient(90deg, #2388ff 0%, #0066ff 100%); color: white; cursor: pointer; transition: background 0.3s ease;">
+    Ask
+  </button>
+  <div id="dropdown" style="display: none; position: absolute; background-color: #161b22; box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2); z-index: 1; border-radius: 6px; min-width: 180px;">
+    <button class="dropdownItem" style="width: 100%; padding: 10px 14px; background: none; border: none; color: #c9d1d9; cursor: pointer; text-align: left;">Ask (Normal)</button>
+    <button class="dropdownItem" style="width: 100%; padding: 10px 14px; background: none; border: none; color: #c9d1d9; cursor: pointer; text-align: left;">Generate Commit Message</button>
+  </div>
+</div>
+
+
+    <pre id="responseBox"></pre>
+
+    <script>
+      const vscode = acquireVsCodeApi();
+
+      const fileInput = document.getElementById("fileInput");
+      const addFileBtn = document.getElementById("addFileBtn");
+      const fileList = document.getElementById("fileList");
+
+      // Store files as array of { name, content }
+      const uploadedFiles = [];
+
+      // Render the file list UI
+      function renderFileList() {
+        if (uploadedFiles.length === 0) {
+          fileList.innerHTML = "<em>No files added</em>";
+          return;
+        }
+        fileList.innerHTML = "";
+        uploadedFiles.forEach((file, i) => {
+          const div = document.createElement("div");
+          div.className = "fileItem";
+
+          const span = document.createElement("span");
+          span.className = "fileName";
+          span.textContent = file.name;
+
+          const btn = document.createElement("button");
+          btn.className = "removeFileBtn";
+          btn.textContent = "✖";
+          btn.title = "Remove file";
+          btn.onclick = () => {
+            uploadedFiles.splice(i, 1);
+            renderFileList();
+          };
+
+          div.appendChild(span);
+          div.appendChild(btn);
+          fileList.appendChild(div);
+        });
+      }
+
+      // Open native file dialog on custom button click
+      addFileBtn.addEventListener("click", () => {
+        fileInput.click();
+      });
+
+      // Handle files selection
+      fileInput.addEventListener("change", async (event) => {
+        const files = event.target.files;
+        if (!files.length) return;
+
+        for (const file of files) {
+          const content = await file.text();
+          uploadedFiles.push({ name: file.name, content });
+        }
+
+        renderFileList();
+
+        // Reset file input to allow re-upload of same files
+        fileInput.value = "";
+      });
+
+      // Send prompt + files to extension backend
+      document.getElementById("askBtn").addEventListener("click", () => {
+        const prompt = document.getElementById("prompt").value.trim();
+        if (!prompt) return;
+
+        vscode.postMessage({
+          command: "askPython",
+          prompt,
+          files: uploadedFiles,
+        });
+      });
+
+      // Listen to messages from extension backend
+      window.addEventListener("message", (event) => {
+        const msg = event.data;
+        if (msg.command === "showResponse") {
+          document.getElementById("responseBox").textContent = msg.response;
+        }
+      });
+
+      // Initial render
+      renderFileList();
+    </script>
+  </body>
+</html>
